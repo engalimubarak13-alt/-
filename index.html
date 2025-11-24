@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام المحاسبة للمخازن</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #2c3e50;
+            padding-bottom: 15px;
+        }
+        h1 {
+            color: #2c3e50;
+            margin: 0;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background-color: #f1f1f1;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            border-radius: 5px 5px 0 0;
+            margin-right: 5px;
+        }
+        .tab.active {
+            background-color: #2c3e50;
+            color: white;
+            font-weight: bold;
+        }
+        .tab-content {
+            display: none;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-top: none;
+            border-radius: 0 0 5px 5px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px 12px;
+            text-align: center;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #2c3e50;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #1a252f;
+        }
+        .summary {
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .total-row {
+            background-color: #e8f4f8;
+            font-weight: bold;
+        }
+        .search-box {
+            margin-bottom: 15px;
+        }
+        .search-box input {
+            width: 300px;
+        }
+        @media (max-width: 768px) {
+            .tabs {
+                flex-direction: column;
+            }
+            .tab {
+                margin-bottom: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>نظام المحاسبة للمخازن</h1>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="stock">رصيد الحديد</div>
+            <div class="tab" data-tab="invoice">فاتورة العميل</div>
+            <div class="tab" data-tab="warehouse">أرصدة المخازن</div>
+            <div class="tab" data-tab="purchases">المشتريات</div>
+            <div class="tab" data-tab="products">الأصناف</div>
+        </div>
+
+        <!-- رصيد الحديد -->
+        <div id="stock" class="tab-content active">
+            <h2>رصيد الحديد</h2>
+            <div class="search-box">
+                <input type="text" id="stockSearch" placeholder="بحث في رصيد الحديد...">
+            </div>
+            <table id="stockTable">
+                <thead>
+                    <tr>
+                        <th>م</th>
+                        <th>التاريخ</th>
+                        <th>البند</th>
+                        <th>الكمية (ك)</th>
+                        <th>الكمية (طن)</th>
+                        <th>اسم المورد</th>
+                        <th>التاريخ</th>
+                        <th>النوع</th>
+                        <th>الكمية (ك)</th>
+                        <th>الكمية (طن)</th>
+                        <th>اسم العميل</th>
+                        <th>ملاحظات</th>
+                    </tr>
+                </thead>
+                <tbody id="stockBody">
+                    <!-- سيتم ملؤها بالبيانات -->
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="3">الإجمالي</td>
+                        <td id="totalStockK">0</td>
+                        <td id="totalStockTon">0</td>
+                        <td colspan="4"></td>
+                        <td id="totalSalesK">0</td>
+                        <td id="totalSalesTon">0</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+            <div class="summary">
+                <h3>الرصيد الحالي: <span id="currentBalance">0</span> طن</h3>
+            </div>
+            <button id="addStock">إضافة حركة</button>
+        </div>
+
+        <!-- فاتورة العميل -->
+        <div id="invoice" class="tab-content">
+            <h2>فاتورة العميل</h2>
+            <div class="form-group">
+                <label for="customerName">اسم العميل:</label>
+                <input type="text" id="customerName" placeholder="اسم العميل">
+            </div>
+            <div class="form-group">
+                <label for="invoiceDate">التاريخ:</label>
+                <input type="date" id="invoiceDate">
+            </div>
+            
+            <h3>البضاعة المحجوزة</h3>
+            <table id="reservedItems">
+                <thead>
+                    <tr>
+                        <th>م</th>
+                        <th>اسم الصنف</th>
+                        <th>الكمية</th>
+                        <th>السعر</th>
+                        <th>الإجمالي</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="reservedItemsBody">
+                    <tr>
+                        <td>1</td>
+                        <td>
+                            <select class="product-select">
+                                <option value="">اختر الصنف</option>
+                                <option value="حديد عز">حديد عز</option>
+                                <option value="حديد استثماري">حديد استثماري</option>
+                                <option value="كانات">كانات</option>
+                                <option value="اسمنت التعمير">اسمنت التعمير</option>
+                                <option value="اسمنت المصريين">اسمنت المصريين</option>
+                                <option value="اسمنت اسيوط">اسمنت اسيوط</option>
+                            </select>
+                        </td>
+                        <td><input type="number" class="quantity" min="0" step="0.01"></td>
+                        <td><input type="number" class="price" min="0" step="0.01"></td>
+                        <td class="total">0</td>
+                        <td><button class="remove-row">حذف</button></td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="4">إجمالي البضاعة المحجوزة</td>
+                        <td id="totalReserved">0</td>
+                        <td><button id="addReservedRow">إضافة صنف</button></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <h3>البضاعة الواصلة</h3>
+            <table id="deliveredItems">
+                <thead>
+                    <tr>
+                        <th>م</th>
+                        <th>اسم الصنف</th>
+                        <th>الكمية</th>
+                        <th>السعر</th>
+                        <th>الإجمالي</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="deliveredItemsBody">
+                    <tr>
+                        <td>1</td>
+                        <td>
+                            <select class="product-select">
+                                <option value="">اختر الصنف</option>
+                                <option value="حديد عز">حديد عز</option>
+                                <option value="حديد استثماري">حديد استثماري</option>
+                                <option value="كانات">كانات</option>
+                                <option value="اسمنت التعمير">اسمنت التعمير</option>
+                                <option value="اسمنت المصريين">اسمنت المصريين</option>
+                                <option value="اسمنت اسيوط">اسمنت اسيوط</option>
+                            </select>
+                        </td>
+                        <td><input type="number" class="quantity" min="0" step="0.01"></td>
+                        <td><input type="number" class="price" min="0" step="0.01"></td>
+                        <td class="total">0</td>
+                        <td><button class="remove-row">حذف</button></td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="4">إجمالي البضاعة الواصلة</td>
+                        <td id="totalDelivered">0</td>
+                        <td><button id="addDeliveredRow">إضافة صنف</button></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <h3>المرتجعات</h3>
+            <table id="returnsItems">
+                <thead>
+                    <tr>
+                        <th>م</th>
+                        <th>اسم الصنف</th>
+                        <th>الكمية</th>
+                        <th>السعر</th>
+                        <th>الإجمالي</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="returnsItemsBody">
+                    <tr>
+                        <td>1</td>
+                        <td>
+                            <select class="product-select">
+                                <option value="">اختر الصنف</option>
+                                <option value="حديد عز">حديد عز</option>
+                                <option value="حديد استثماري">حديد استثماري</option>
+                                <option value="كانات">كانات</option>
+                                <option value="اسمنت التعمير">اسمنت التعمير</option>
+                                <option value="اسمنت المصريين">اسمنت المصريين</option>
+                                <option value="اسمنت اسيوط">اسمنت اسيوط</option>
+                            </select>
+                        </td>
+                        <td><input type="number" class="quantity" min="0" step="0.01"></td>
+                        <td><input type="number" class="price" min="0" step="0.01"></td>
+                        <td class="total">0</td>
+                        <td><button class="remove-row">حذف</button></td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="4">إجمالي المرتجعات</td>
+                        <td id="totalReturns">0</td>
+                        <td><button id="addReturnsRow">إضافة صنف</button></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <div class="summary">
+                <h3>ملخص الفاتورة</h3>
+                <p>إجمالي الفاتورة: <span id="invoiceTotal">0</span></p>
+                <p>إجمالي الفاتورة الفعلي: <span id="actualInvoiceTotal">0</span></p>
+                <p>المتبقي من إجمالي الحجز: <span id="remainingReserved">0</span></p>
+                <p>خصم المرتجعات: <span id="returnsDiscount">0</span></p>
+                <p>الباقي: <span id="finalAmount">0</span></p>
+            </div>
+            <button id="saveInvoice">حفظ الفاتورة</button>
+        </div>
+
+        <!-- أرصدة المخازن -->
+        <div id="warehouse" class="tab-content">
+            <h2>أرصدة المخازن</h2>
+            <div class="search-box">
+                <input type="text" id="warehouseSearch" placeholder="بحث في أرصدة المخازن...">
+            </div>
+            <table id="warehouseTable">
+                <thead>
+                    <tr>
+                        <th>البند</th>
+                        <th>الكمية</th>
+                        <th>الوحدة</th>
+                    </tr>
+                </thead>
+                <tbody id="warehouseBody">
+                    <!-- سيتم ملؤها بالبيانات -->
+                </tbody>
+            </table>
+            <button id="refreshWarehouse">تحديث البيانات</button>
+        </div>
+
+        <!-- المشتريات -->
+        <div id="purchases" class="tab-content">
+            <h2>المشتريات</h2>
+            <div class="search-box">
+                <input type="text" id="purchasesSearch" placeholder="بحث في المشتريات...">
+            </div>
+            <table id="purchasesTable">
+                <thead>
+                    <tr>
+                        <th>م</th>
+                        <th>التاريخ</th>
+                        <th>البند</th>
+                        <th>الكمية (ك)</th>
+                        <th>الكمية (طن)</th>
+                        <th>اسم المورد</th>
+                        <th>ملاحظات</th>
+                    </tr>
+                </thead>
+                <tbody id="purchasesBody">
+                    <!-- سيتم ملؤها بالبيانات -->
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="3">الإجمالي</td>
+                        <td id="totalPurchasesK">0</td>
+                        <td id="totalPurchasesTon">0</td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+            <button id="addPurchase">إضافة مشتريات</button>
+        </div>
+
+        <!-- الأصناف -->
+        <div id="products" class="tab-content">
+            <h2>الأصناف</h2>
+            <table id="productsTable">
+                <thead>
+                    <tr>
+                        <th>اسم الصنف</th>
+                    </tr>
+                </thead>
+                <tbody id="productsBody">
+                    <!-- سيتم ملؤها بالبيانات -->
+                </tbody>
+            </table>
+            <div class="form-group">
+                <label for="newProduct">إضافة صنف جديد:</label>
+                <input type="text" id="newProduct" placeholder="اسم الصنف الجديد">
+                <button id="addProduct">إضافة</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // بيانات التطبيق
+        let stockData = [];
+        let invoiceData = [];
+        let warehouseData = [];
+        let purchasesData = [];
+        let productsData = [
+            "حديد عز",
+            "حديد استثماري",
+            "كانات",
+            "اسمنت التعمير",
+            "اسمنت المصريين",
+            "اسمنت اسيوط"
+        ];
+
+        // تهيئة التطبيق
+        document.addEventListener('DOMContentLoaded', function() {
+            // إعداد نظام التبويب
+            setupTabs();
+            
+            // تحميل البيانات الأولية
+            loadInitialData();
+            
+            // إعداد الأحداث
+            setupEvents();
+            
+            // عرض البيانات
+            renderProducts();
+            updateInvoiceTotals();
+        });
+
+        // إعداد نظام التبويب
+        function setupTabs() {
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // إزالة النشاط من جميع الألسنة والمحتويات
+                    tabs.forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(content => {
+                        content.classList.remove('active');
+                    });
+                    
+                    // إضافة النشاط للسان والمحتوى المحدد
+                    this.classList.add('active');
+                    const tabId = this.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+        }
+
+        // تحميل البيانات الأولية
+        function loadInitialData() {
+            // بيانات رصيد الحديد
+            stockData = [
+                { id: 1, date: '2023-10-01', item: 'حديد عز', quantityK: 100, quantityTon: 0.1, supplier: 'جمال عدلي', salesDate: '2023-10-05', type: 'بيع', salesK: 50, salesTon: 0.05, customer: 'عميل 1', notes: '' },
+                { id: 2, date: '2023-10-02', item: 'حديد استثماري', quantityK: 200, quantityTon: 0.2, supplier: 'عبدالرحمن فتحي', salesDate: '2023-10-06', type: 'بيع', salesK: 100, salesTon: 0.1, customer: 'عميل 2', notes: '' }
+            ];
+            
+            // بيانات المشتريات
+            purchasesData = [
+                { id: 1, date: '2023-10-01', item: 'حديد عز', quantityK: 100, quantityTon: 0.1, supplier: 'جمال عدلي', notes: '' },
+                { id: 2, date: '2023-10-02', item: 'حديد استثماري', quantityK: 200, quantityTon: 0.2, supplier: 'عبدالرحمن فتحي', notes: '' }
+            ];
+            
+            // بيانات أرصدة المخازن
+            warehouseData = [
+                { item: 'حديد عز', quantity: 50, unit: 'طن' },
+                { item: 'حديد استثماري', quantity: 100, unit: 'طن' },
+                { item: 'كانات', quantity: 500, unit: 'كيلو' },
+                { item: 'اسمنت التعمير', quantity: 1000, unit: 'كيس' },
+                { item: 'اسمنت المصريين', quantity: 800, unit: 'كيس' },
+                { item: 'اسمنت اسيوط', quantity: 600, unit: 'كيس' }
+            ];
+            
+            // عرض البيانات
+            renderStock();
+            renderPurchases();
+            renderWarehouse();
+        }
+
+        // إعداد الأحداث
+        function setupEvents() {
+            // أحداث رصيد الحديد
+            document.getElementById('addStock').addEventListener('click', addStockRow);
+            document.getElementById('stockSearch').addEventListener('input', filterStock);
+            
+            // أحداث الفاتورة
+            document.getElementById('addReservedRow').addEventListener('click', addReservedRow);
+            document.getElementById('addDeliveredRow').addEventListener('click', addDeliveredRow);
+            document.getElementById('addReturnsRow').addEventListener('click', addReturnsRow);
+            document.getElementById('saveInvoice').addEventListener('click', saveInvoice);
+            
+            // أحداث أرصدة المخازن
+            document.getElementById('refreshWarehouse').addEventListener('click', renderWarehouse);
+            document.getElementById('warehouseSearch').addEventListener('input', filterWarehouse);
+            
+            // أحداث المشتريات
+            document.getElementById('addPurchase').addEventListener('click', addPurchaseRow);
+            document.getElementById('purchasesSearch').addEventListener('input', filterPurchases);
+            
+            // أحداث الأصناف
+            document.getElementById('addProduct').addEventListener('click', addProduct);
+            
+            // أحداث الحسابات التلقائية في الفاتورة
+            document.addEventListener('input', function(e) {
+                if (e.target.classList.contains('quantity') || e.target.classList.contains('price')) {
+                    updateRowTotal(e.target);
+                    updateInvoiceTotals();
+                }
+            });
+            
+            // أحداث حذف الصفوف
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('remove-row')) {
+                    e.target.closest('tr').remove();
+                    updateInvoiceTotals();
+                }
+            });
+        }
+
+        // عرض بيانات رصيد الحديد
+        function renderStock() {
+            const tbody = document.getElementById('stockBody');
+            tbody.innerHTML = '';
+            
+            let totalK = 0;
+            let totalTon = 0;
+            let totalSalesK = 0;
+            let totalSalesTon = 0;
+            
+            stockData.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.id}</td>
+                    <td>${item.date}</td>
+                    <td>${item.item}</td>
+                    <td>${item.quantityK}</td>
+                    <td>${item.quantityTon}</td>
+                    <td>${item.supplier}</td>
+                    <td>${item.salesDate}</td>
+                    <td>${item.type}</td>
+                    <td>${item.salesK}</td>
+                    <td>${item.salesTon}</td>
+                    <td>${item.customer}</td>
+                    <td>${item.notes}</td>
+                `;
+                tbody.appendChild(row);
+                
+                totalK += item.quantityK;
+                totalTon += item.quantityTon;
+                totalSalesK += item.salesK;
+                totalSalesTon += item.salesTon;
+            });
+            
+            document.getElementById('totalStockK').textContent = totalK;
+            document.getElementById('totalStockTon').textContent = totalTon;
+            document.getElementById('totalSalesK').textContent = totalSalesK;
+            document.getElementById('totalSalesTon').textContent = totalSalesTon;
+            document.getElementById('currentBalance').textContent = (totalTon - totalSalesTon).toFixed(2);
+        }
+
+        // عرض بيانات المشتريات
+        function renderPurchases() {
+            const tbody = document.getElementById('purchasesBody');
+            tbody.innerHTML = '';
+            
+            let totalK = 0;
+            let totalTon = 0;
+            
+            purchasesData.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.id}</td>
+                    <td>${item.date}</td>
+                    <td>${item.item}</td>
+                    <td>${item.quantityK}</td>
+                    <td>${item.quantityTon}</td>
+                    <td>${item.supplier}</td>
+                    <td>${item.notes}</td>
+                `;
+                tbody.appendChild(row);
+                
+                totalK += item.quantityK;
+                totalTon += item.quantityTon;
+            });
+            
+            document.getElementById('totalPurchasesK').textContent = totalK;
+            document.getElementById('totalPurchasesTon').textContent = totalTon;
+        }
+
+        // عرض بيانات أرصدة المخازن
+        function renderWarehouse() {
+            const tbody = document.getElementById('warehouseBody');
+            tbody.innerHTML = '';
+            
+            warehouseData.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.item}</td>
+                    <td>${item.quantity}</td>
+                    <td>${item.unit}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // عرض بيانات الأصناف
+        function renderProducts() {
+            const tbody = document.getElementById('productsBody');
+            tbody.innerHTML = '';
+            
+            productsData.forEach(product => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${product}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // إضافة صف جديد في رصيد الحديد
+        function addStockRow() {
+            const newId = stockData.length > 0 ? Math.max(...stockData.map(item => item.id)) + 1 : 1;
+            const newRow = {
+                id: newId,
+                date: new Date().toISOString().split('T')[0],
+                item: '',
+                quantityK: 0,
+                quantityTon: 0,
+                supplier: '',
+                salesDate: '',
+                type: '',
+                salesK: 0,
+                salesTon: 0,
+                customer: '',
+                notes: ''
+            };
+            
+            stockData.push(newRow);
+            renderStock();
+        }
+
+        // إضافة صف جديد في المشتريات
+        function addPurchaseRow() {
+            const newId = purchasesData.length > 0 ? Math.max(...purchasesData.map(item => item.id)) + 1 : 1;
+            const newRow = {
+                id: newId,
+                date: new Date().toISOString().split('T')[0],
+                item: '',
+                quantityK: 0,
+                quantityTon: 0,
+                supplier: '',
+                notes: ''
+            };
+            
+            purchasesData.push(newRow);
+            renderPurchases();
+        }
+
+        // إضافة صف جديد في البضاعة المحجوزة
+        function addReservedRow() {
+            const tbody = document.getElementById('reservedItemsBody');
+            const rowCount = tbody.children.length + 1;
+            
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${rowCount}</td>
+                <td>
+                    <select class="product-select">
+                        <option value="">اختر الصنف</option>
+                        ${productsData.map(product => `<option value="${product}">${product}</option>`).join('')}
+                    </select>
+                </td>
+                <td><input type="number" class="quantity" min="0" step="0.01"></td>
+                <td><input type="number" class="price" min="0" step="0.01"></td>
+                <td class="total">0</td>
+                <td><button class="remove-row">حذف</button></td>
+            `;
+            tbody.appendChild(row);
+        }
+
+        // إضافة صف جديد في البضاعة الواصلة
+        function addDeliveredRow() {
+            const tbody = document.getElementById('deliveredItemsBody');
+            const rowCount = tbody.children.length + 1;
+            
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${rowCount}</td>
+                <td>
+                    <select class="product-select">
+                        <option value="">اختر الصنف</option>
+                        ${productsData.map(product => `<option value="${product}">${product}</option>`).join('')}
+                    </select>
+                </td>
+                <td><input type="number" class="quantity" min="0" step="0.01"></td>
+                <td><input type="number" class="price" min="0" step="0.01"></td>
+                <td class="total">0</td>
+                <td><button class="remove-row">حذف</button></td>
+            `;
+            tbody.appendChild(row);
+        }
+
+        // إضافة صف جديد في المرتجعات
+        function addReturnsRow() {
+            const tbody = document.getElementById('returnsItemsBody');
+            const rowCount = tbody.children.length + 1;
+            
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${rowCount}</td>
+                <td>
+                    <select class="product-select">
+                        <option value="">اختر الصنف</option>
+                        ${productsData.map(product => `<option value="${product}">${product}</option>`).join('')}
+                    </select>
+                </td>
+                <td><input type="number" class="quantity" min="0" step="0.01"></td>
+                <td><input type="number" class="price" min="0" step="0.01"></td>
+                <td class="total">0</td>
+                <td><button class="remove-row">حذف</button></td>
+            `;
+            tbody.appendChild(row);
+        }
+
+        // تحديث الإجمالي للصف
+        function updateRowTotal(input) {
+            const row = input.closest('tr');
+            const quantity = parseFloat(row.querySelector('.quantity').value) || 0;
+            const price = parseFloat(row.querySelector('.price').value) || 0;
+            const totalCell = row.querySelector('.total');
+            
+            totalCell.textContent = (quantity * price).toFixed(2);
+        }
+
+        // تحديث إجماليات الفاتورة
+        function updateInvoiceTotals() {
+            // حساب إجمالي البضاعة المحجوزة
+            let totalReserved = 0;
+            document.querySelectorAll('#reservedItemsBody tr').forEach(row => {
+                const total = parseFloat(row.querySelector('.total').textContent) || 0;
+                totalReserved += total;
+            });
+            document.getElementById('totalReserved').textContent = totalReserved.toFixed(2);
+            
+            // حساب إجمالي البضاعة الواصلة
+            let totalDelivered = 0;
+            document.querySelectorAll('#deliveredItemsBody tr').forEach(row => {
+                const total = parseFloat(row.querySelector('.total').textContent) || 0;
+                totalDelivered += total;
+            });
+            document.getElementById('totalDelivered').textContent = totalDelivered.toFixed(2);
+            
+            // حساب إجمالي المرتجعات
+            let totalReturns = 0;
+            document.querySelectorAll('#returnsItemsBody tr').forEach(row => {
+                const total = parseFloat(row.querySelector('.total').textContent) || 0;
+                totalReturns += total;
+            });
+            document.getElementById('totalReturns').textContent = totalReturns.toFixed(2);
+            
+            // تحديث ملخص الفاتورة
+            document.getElementById('invoiceTotal').textContent = totalReserved.toFixed(2);
+            document.getElementById('actualInvoiceTotal').textContent = totalDelivered.toFixed(2);
+            document.getElementById('remainingReserved').textContent = (totalReserved - totalDelivered).toFixed(2);
+            document.getElementById('returnsDiscount').textContent = totalReturns.toFixed(2);
+            document.getElementById('finalAmount').textContent = (totalDelivered - totalReturns).toFixed(2);
+        }
+
+        // حفظ الفاتورة
+        function saveInvoice() {
+            const customerName = document.getElementById('customerName').value;
+            const invoiceDate = document.getElementById('invoiceDate').value;
+            
+            if (!customerName || !invoiceDate) {
+                alert('يرجى إدخال اسم العميل وتاريخ الفاتورة');
+                return;
+            }
+            
+            // جمع بيانات الفاتورة
+            const reservedItems = [];
+            document.querySelectorAll('#reservedItemsBody tr').forEach(row => {
+                const product = row.querySelector('.product-select').value;
+                const quantity = parseFloat(row.querySelector('.quantity').value) || 0;
+                const price = parseFloat(row.querySelector('.price').value) || 0;
+                const total = parseFloat(row.querySelector('.total').textContent) || 0;
+                
+                if (product && quantity > 0) {
+                    reservedItems.push({ product, quantity, price, total });
+                }
+            });
+            
+            const deliveredItems = [];
+            document.querySelectorAll('#deliveredItemsBody tr').forEach(row => {
+                const product = row.querySelector('.product-select').value;
+                const quantity = parseFloat(row.querySelector('.quantity').value) || 0;
+                const price = parseFloat(row.querySelector('.price').value) || 0;
+                const total = parseFloat(row.querySelector('.total').textContent) || 0;
+                
+                if (product && quantity > 0) {
+                    deliveredItems.push({ product, quantity, price, total });
+                }
+            });
+            
+            const returnsItems = [];
+            document.querySelectorAll('#returnsItemsBody tr').forEach(row => {
+                const product = row.querySelector('.product-select').value;
+                const quantity = parseFloat(row.querySelector('.quantity').value) || 0;
+                const price = parseFloat(row.querySelector('.price').value) || 0;
+                const total = parseFloat(row.querySelector('.total').textContent) || 0;
+                
+                if (product && quantity > 0) {
+                    returnsItems.push({ product, quantity, price, total });
+                }
+            });
+            
+            // حفظ الفاتورة
+            const invoice = {
+                customerName,
+                date: invoiceDate,
+                reservedItems,
+                deliveredItems,
+                returnsItems,
+                totalReserved: parseFloat(document.getElementById('totalReserved').textContent),
+                totalDelivered: parseFloat(document.getElementById('totalDelivered').textContent),
+                totalReturns: parseFloat(document.getElementById('totalReturns').textContent),
+                finalAmount: parseFloat(document.getElementById('finalAmount').textContent)
+            };
+            
+            invoiceData.push(invoice);
+            
+            alert('تم حفظ الفاتورة بنجاح');
+            
+            // إعادة تعيين النموذج
+            document.getElementById('customerName').value = '';
+            document.getElementById('invoiceDate').value = '';
+            document.getElementById('reservedItemsBody').innerHTML = '';
+            document.getElementById('deliveredItemsBody').innerHTML = '';
+            document.getElementById('returnsItemsBody').innerHTML = '';
+            
+            // إضافة صفوف افتراضية
+            addReservedRow();
+            addDeliveredRow();
+            addReturnsRow();
+            
+            updateInvoiceTotals();
+        }
+
+        // إضافة صنف جديد
+        function addProduct() {
+            const newProductInput = document.getElementById('newProduct');
+            const newProduct = newProductInput.value.trim();
+            
+            if (newProduct && !productsData.includes(newProduct)) {
+                productsData.push(newProduct);
+                renderProducts();
+                newProductInput.value = '';
+                
+                // تحديث قوائم الاختيار في الفاتورة
+                updateProductSelects();
+            } else if (productsData.includes(newProduct)) {
+                alert('هذا الصنف موجود بالفعل');
+            } else {
+                alert('يرجى إدخال اسم صنف صحيح');
+            }
+        }
+
+        // تحديث قوائم الاختيار في الفاتورة
+        function updateProductSelects() {
+            const productOptions = productsData.map(product => `<option value="${product}">${product}</option>`).join('');
+            
+            document.querySelectorAll('.product-select').forEach(select => {
+                const currentValue = select.value;
+                select.innerHTML = `<option value="">اختر الصنف</option>${productOptions}`;
+                select.value = currentValue;
+            });
+        }
+
+        // تصفية بيانات رصيد الحديد
+        function filterStock() {
+            const searchTerm = document.getElementById('stockSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#stockBody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        }
+
+        // تصفية بيانات أرصدة المخازن
+        function filterWarehouse() {
+            const searchTerm = document.getElementById('warehouseSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#warehouseBody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        }
+
+        // تصفية بيانات المشتريات
+        function filterPurchases() {
+            const searchTerm = document.getElementById('purchasesSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#purchasesBody tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        }
+    </script>
+</body>
+</html>
